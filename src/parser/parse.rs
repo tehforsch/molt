@@ -620,7 +620,8 @@ impl<'a> ParseBuffer<'a> {
         Ok(CtxVar::new(ident, kind))
     }
 
-    fn parse_list_var<T: ToNode<Node>>(&self) -> Result<NodeId<T>> {
+    /// Only useful in rare cases, try using `parse_list` instead.
+    pub(crate) fn parse_list_var<T: ToNode<Node>>(&self) -> Result<NodeId<T>> {
         let var = self.parse_var(VarKind::List(Kinds::single(T::node_kind())))?;
         Ok(self.add_var::<T>(var))
     }

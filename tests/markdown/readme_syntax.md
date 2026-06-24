@@ -328,6 +328,31 @@ b: B
 c: C
 ```
 
+### `FieldValue` - Struct field value
+
+Matches struct field values. Examples:
+
+```molt
+let input: FieldValue;
+print(input);
+```
+
+```rust
+fn main() {
+    Foo {
+        a: 1,
+        b: "hello",
+        c: false,
+    }
+}
+```
+
+```output
+a: 1
+b: "hello"
+c: false
+```
+
 ### `Vis` - Visibility Modifiers
 
 Matches visibility modifiers. Examples:

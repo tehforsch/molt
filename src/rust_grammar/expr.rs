@@ -657,7 +657,7 @@ pub struct ExprStruct {
     pub qself: Option<QSelf>,
     pub path: Path,
     pub brace_token: token::Brace,
-    pub fields: Punctuated<FieldValue, Token![,]>,
+    pub fields: NodeList<FieldValue, Token![,]>,
     pub dot2_token: Option<Token![..]>,
     pub rest: Option<NodeId<Expr>>,
 }
@@ -903,7 +903,7 @@ impl Hash for Index {
     }
 }
 
-#[derive(Debug, CmpSyn)]
+#[derive(Debug, CmpSyn, MoltFields)]
 #[node(Node)]
 /// A field-value pair in a struct literal.
 pub struct FieldValue {
@@ -2299,8 +2299,10 @@ fn expr_break(input: ParseStream, allow_struct: AllowStruct) -> Result<ExprBreak
     })
 }
 
-impl Parse for FieldValue {
-    fn parse(input: ParseStream) -> Result<Self> {
+impl ParseTerm for FieldValue {
+    type Target = FieldValue;
+
+    fn parse_item(input: ParseStream) -> Result<Self> {
         let attrs = input.call(Attribute::parse_outer)?;
         let member: Spanned<Member> = input.parse_spanned()?;
         let (colon_token, value) = if input.peek(Token![:]) || !member.is_named() {
@@ -2343,31 +2345,35 @@ fn expr_struct_helper(input: ParseStream, qself: Option<QSelf>, path: Path) -> R
     let content;
     let brace_token = braced!(content in input);
 
-    let mut fields = Punctuated::new();
-    while !content.is_empty() {
-        if content.peek(Token![..]) {
-            return Ok(ExprStruct {
-                attrs: Vec::new(),
-                qself,
-                path,
-                brace_token,
-                fields,
-                dot2_token: Some(content.parse()?),
-                rest: if content.is_empty() {
+    // Slightly awkward parsing due to the .. token being allowed
+    let (fields, dot2_token, rest) = if content.peek_list_var::<FieldValue>() {
+        let var = content.parse_list_var()?;
+        (NodeList::Var(var), None, None)
+    } else {
+        let mut fields = Punctuated::default();
+        let mut dot2_token = None;
+        let mut rest = None;
+        while !content.is_empty() {
+            if content.peek(Token![..]) {
+                dot2_token = Some(content.parse()?);
+                rest = if content.is_empty() {
                     None
                 } else {
                     Some(content.parse()?)
-                },
-            });
-        }
+                };
+                break;
+            }
 
-        fields.push(content.parse()?);
-        if content.is_empty() {
-            break;
+            fields.push(content.parse()?);
+            if content.is_empty() {
+                break;
+            }
+            let punct: Token![,] = content.parse()?;
+            fields.push_punct(punct);
         }
-        let punct: Token![,] = content.parse()?;
-        fields.push_punct(punct);
-    }
+        let fields = NodeList::Item(fields.into_iter().collect());
+        (fields, dot2_token, rest)
+    };
 
     Ok(ExprStruct {
         attrs: Vec::new(),
@@ -2375,8 +2381,8 @@ fn expr_struct_helper(input: ParseStream, qself: Option<QSelf>, path: Path) -> R
         path,
         brace_token,
         fields,
-        dot2_token: None,
-        rest: None,
+        dot2_token,
+        rest,
     })
 }
 

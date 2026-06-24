@@ -6,7 +6,7 @@ use crate::{CmpSyn, Matcher, NodeType, RawNodeId, ToNode};
 
 use crate::parser::parse::discouraged::Speculative;
 use crate::parser::parse::{ParseStream, ParseTerm};
-use crate::rust_grammar::expr::Arm;
+use crate::rust_grammar::expr::{Arm, FieldValue};
 use crate::rust_grammar::item::{FnArg, ImplItem, ImplItemFn, ItemFn};
 use crate::rust_grammar::pat::Pat;
 use crate::rust_grammar::{
@@ -171,6 +171,7 @@ define_node! {
     (Arm, Arm, Arm),
     (Expr, Expr, Expr),
     (Field, Field, Field),
+    (FieldValue, FieldValue, FieldValue),
     (Ident, Ident, Ident),
     (Item, Item, Item),
     (ImplItem, ImplItem, ImplItem),
@@ -189,6 +190,7 @@ define_kind_kws! {
     (Arm, [Arm]),
     (Expr, [Expr]),
     (Field, [Field]),
+    (FieldValue, [FieldValue]),
     (Ident, [Ident]),
     (Item, [Item]),
     (ImplItem, [ImplItem]),
@@ -231,6 +233,7 @@ impl CmpSyn<Node> for Node {
             | (Node::FnArg(_), _)
             | (Node::ItemFn(_), _)
             | (Node::ImplItemFn(_), _)
+            | (Node::FieldValue(_), _)
             | (Node::Vis(_), _) => ctx.no_match(),
         }
     }
