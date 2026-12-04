@@ -877,8 +877,6 @@ dependencies = [
  "proc-macro2",
  "pulldown-cmark",
  "reqwest",
- "serde",
- "serde_json",
  "similar",
  "tar",
  "tempfile",
